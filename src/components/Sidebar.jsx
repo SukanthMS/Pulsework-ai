@@ -1,6 +1,12 @@
-// Sidebar with navigation items; slides open on mobile screens
+import { NavLink } from 'react-router-dom';
+
+// Sidebar with page navigation links; slides open on mobile screens
 function Sidebar({ isOpen, onClose }) {
-  const navItems = ['Tasks', 'Analytics', 'Settings'];
+  const navItems = [
+    { to: '/', label: 'Tasks' },
+    { to: '/analytics', label: 'Analytics' },
+    { to: '/settings', label: 'Settings' },
+  ];
 
   return (
     <>
@@ -21,15 +27,18 @@ function Sidebar({ isOpen, onClose }) {
         </div>
 
         <nav className="sidebar-nav" aria-label="Main navigation">
-          {navItems.map((label, index) => (
-            <button
-              key={label}
-              type="button"
-              className={index === 0 ? 'sidebar-link active' : 'sidebar-link'}
+          {navItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/'}
+              className={({ isActive }) =>
+                isActive ? 'sidebar-link active' : 'sidebar-link'
+              }
               onClick={onClose}
             >
-              {label}
-            </button>
+              {item.label}
+            </NavLink>
           ))}
         </nav>
       </aside>
