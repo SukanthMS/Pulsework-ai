@@ -1,11 +1,15 @@
 import { NavLink } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
-// Sidebar with page navigation links; slides open on mobile screens
+// Sidebar with page navigation links; shows Users link for admins only
 function Sidebar({ isOpen, onClose }) {
+  const { user } = useAuth();
+
   const navItems = [
     { to: '/', label: 'Tasks' },
     { to: '/analytics', label: 'Analytics' },
     { to: '/settings', label: 'Settings' },
+    ...(user?.role === 'admin' ? [{ to: '/users', label: 'Manage Users' }] : []),
   ];
 
   return (

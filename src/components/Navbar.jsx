@@ -1,5 +1,9 @@
-// Top navigation bar with brand title and mobile sidebar toggle button
+import { useAuth } from '../context/AuthContext';
+
+// Top navigation bar with brand title, user role badge, and logout action
 function Navbar({ onToggleSidebar }) {
+  const { user, logout } = useAuth();
+
   return (
     <header className="navbar">
       <div className="navbar-left">
@@ -16,7 +20,21 @@ function Navbar({ onToggleSidebar }) {
       </div>
 
       <div className="navbar-right">
-        <span className="task-count-pill">Workspace</span>
+        {user && (
+          <>
+            <span className="navbar-user-name">{user.name}</span>
+            <span className={`task-count-pill role-pill-${user.role}`}>
+              {user.role}
+            </span>
+            <button
+              type="button"
+              className="logout-button"
+              onClick={logout}
+            >
+              Logout
+            </button>
+          </>
+        )}
       </div>
     </header>
   );

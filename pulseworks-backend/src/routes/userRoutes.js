@@ -6,6 +6,7 @@ const {
   updateUser,
   deleteUser,
 } = require('../controllers/userController');
+const { protect, requireRole } = require('../middleware/authMiddleware');
 const {
   createUserSchema,
   updateUserSchema,
@@ -15,7 +16,9 @@ const {
 
 const router = express.Router();
 
-// CRUD routes for /api/users
+// Admin-only CRUD routes for /api/users
+router.use(protect, requireRole('admin'));
+
 router.post('/', validateBody(createUserSchema), createUser);
 router.get('/', getAllUsers);
 router.get('/:id', validateObjectId, getUserById);

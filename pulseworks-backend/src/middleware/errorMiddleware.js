@@ -1,3 +1,5 @@
+const multer = require('multer');
+
 // Handle requests to routes that do not exist
 function notFound(req, _res, next) {
   const error = new Error(`Route not found: ${req.originalUrl}`);
@@ -9,6 +11,14 @@ function notFound(req, _res, next) {
 function errorHandler(err, _req, res, _next) {
   let statusCode = err.statusCode || 500;
   let message = err.message || 'Internal server error.';
+
+  // Handle Multer upload errors (e.g., file larger than 5 MB)
+  if (err instanceof multer.MulterError) {
+    statusCode = 400;
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      message = 'Image attachment must be 5 MB or smaller.';
+    }
+  }
 
   // Handle invalid MongoDB ObjectId values
   if (err.name === 'CastError') {

@@ -3,8 +3,10 @@ const express = require('express');
 const mongoose = require('mongoose');
 const helmet = require('helmet');
 const cors = require('cors');
+const cookieParser = require('cookie-parser');
 const mongoSanitize = require('express-mongo-sanitize');
 
+const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const taskRoutes = require('./routes/taskRoutes');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
@@ -14,22 +16,24 @@ const app = express();
 // Set security-related HTTP headers
 app.use(helmet());
 
-// Allow browser requests only from the frontend URL configured in .env
-const allowedOrigin = process.env.CLIENT_URL;
+// Allow browser requests with HttpOnly cookies from CLIENT_URL
+const allowedOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
 app.use(
   cors({
     origin: (origin, callback) => {
       // Allow requests without Origin (Postman/Thunder Client) or matching CLIENT_URL
-      if (!origin || (allowedOrigin && origin === allowedOrigin)) {
+      if (!origin || origin === allowedOrigin) {
         return callback(null, true);
       }
       return callback(null, false);
     },
+    credentials: true,
   })
 );
 
-// Parse incoming JSON request bodies
+// Parse incoming JSON request bodies and cookies
 app.use(express.json());
+app.use(cookieParser());
 
 // Remove '$' and '.' keys from user input to prevent NoSQL injection
 app.use(mongoSanitize());
@@ -38,7 +42,7 @@ app.use(mongoSanitize());
 app.get('/', (_req, res) => {
   res.status(200).json({
     message: 'PulseWorks AI Backend API is running.',
-    endpoints: ['/api/health', '/api/users', '/api/tasks'],
+    endpoints: ['/api/health', '/api/auth', '/api/users', '/api/tasks'],
   });
 });
 
@@ -48,6 +52,7 @@ app.get('/api/health', (_req, res) => {
 });
 
 // Mount resource routes
+app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/tasks', taskRoutes);
 

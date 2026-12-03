@@ -31,6 +31,15 @@ const taskSchema = new mongoose.Schema(
       type: Date,
       required: [true, 'Due date is required.'],
     },
+    attachmentUrl: {
+      type: String,
+      default: '',
+      trim: true,
+      validate: {
+        validator: (value) => !value || value.startsWith('https://'),
+        message: 'Attachment URL must be an HTTPS URL.',
+      },
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

@@ -1,26 +1,41 @@
 const Task = require('../models/Task');
-const User = require('../models/User');
+const { uploadImageToCloudinary } = require('../config/cloudinary');
 
-// POST /api/tasks - Create a new task
+// Admins can access all tasks; members can only access tasks they created
+function canAccessTask(task, user) {
+  if (user.role === 'admin') return true;
+  const ownerId = task.createdBy?._id
+    ? task.createdBy._id.toString()
+    : task.createdBy.toString();
+  return ownerId === user._id.toString();
+}
+
+// POST /api/tasks - Create a new task with an optional Cloudinary image attachment
 async function createTask(req, res, next) {
   try {
-    // Confirm the referenced user exists before creating the task
-    const userExists = await User.exists({ _id: req.body.createdBy });
-    if (!userExists) {
-      return res.status(404).json({ message: 'Creator user not found.' });
+    let attachmentUrl = '';
+    if (req.file) {
+      attachmentUrl = await uploadImageToCloudinary(req.file.buffer);
     }
 
-    const task = await Task.create(req.body);
+    const task = await Task.create({
+      ...req.body,
+      attachmentUrl,
+      createdBy: req.user._id,
+    });
+
+    await task.populate('createdBy', 'name email role');
     return res.status(201).json(task);
   } catch (err) {
     return next(err);
   }
 }
 
-// GET /api/tasks - Fetch all tasks with basic creator info
-async function getAllTasks(_req, res, next) {
+// GET /api/tasks - Fetch all tasks (admin) or only own tasks (member)
+async function getAllTasks(req, res, next) {
   try {
-    const tasks = await Task.find()
+    const filter = req.user.role === 'admin' ? {} : { createdBy: req.user._id };
+    const tasks = await Task.find(filter)
       .populate('createdBy', 'name email role')
       .sort({ createdAt: -1 });
     return res.status(200).json(tasks);
@@ -29,7 +44,7 @@ async function getAllTasks(_req, res, next) {
   }
 }
 
-// GET /api/tasks/:id - Fetch a single task by ID
+// GET /api/tasks/:id - Fetch a single task by ID (admin or owner)
 async function getTaskById(req, res, next) {
   try {
     const task = await Task.findById(req.params.id).populate(
@@ -39,36 +54,52 @@ async function getTaskById(req, res, next) {
     if (!task) {
       return res.status(404).json({ message: 'Task not found.' });
     }
+    if (!canAccessTask(task, req.user)) {
+      return res.status(403).json({ message: 'Forbidden: you cannot access this task.' });
+    }
     return res.status(200).json(task);
   } catch (err) {
     return next(err);
   }
 }
 
-// PUT /api/tasks/:id - Update allowed fields of a task
+// PUT /api/tasks/:id - Update a task and optionally replace its image attachment
 async function updateTask(req, res, next) {
   try {
-    const task = await Task.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    }).populate('createdBy', 'name email role');
-
+    const task = await Task.findById(req.params.id);
     if (!task) {
       return res.status(404).json({ message: 'Task not found.' });
     }
+    if (!canAccessTask(task, req.user)) {
+      return res.status(403).json({ message: 'Forbidden: you cannot update this task.' });
+    }
+
+    if (req.file) {
+      task.attachmentUrl = await uploadImageToCloudinary(req.file.buffer);
+    }
+
+    Object.assign(task, req.body);
+    await task.save();
+    await task.populate('createdBy', 'name email role');
+
     return res.status(200).json(task);
   } catch (err) {
     return next(err);
   }
 }
 
-// DELETE /api/tasks/:id - Delete a task by ID
+// DELETE /api/tasks/:id - Delete a task by ID (admin or owner)
 async function deleteTask(req, res, next) {
   try {
-    const task = await Task.findByIdAndDelete(req.params.id);
+    const task = await Task.findById(req.params.id);
     if (!task) {
       return res.status(404).json({ message: 'Task not found.' });
     }
+    if (!canAccessTask(task, req.user)) {
+      return res.status(403).json({ message: 'Forbidden: you cannot delete this task.' });
+    }
+
+    await task.deleteOne();
     return res.status(200).json({ message: 'Task deleted successfully.' });
   } catch (err) {
     return next(err);

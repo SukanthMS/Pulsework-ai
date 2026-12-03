@@ -1,5 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { z } from 'zod';
+
+const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
 // Zod schema defining validation rules for a new task
 const taskSchema = z.object({
@@ -7,30 +10,63 @@ const taskSchema = z.object({
     .string()
     .trim()
     .min(3, 'Title must be at least 3 characters.')
-    .max(80, 'Title must be 80 characters or fewer.'),
+    .max(100, 'Title must be 100 characters or fewer.'),
   description: z
     .string()
     .trim()
     .min(5, 'Description must be at least 5 characters.')
-    .max(300, 'Description must be 300 characters or fewer.'),
+    .max(500, 'Description must be 500 characters or fewer.'),
   priority: z.enum(['low', 'medium', 'high'], {
     message: 'Please choose a valid priority.',
   }),
   dueDate: z.string().min(1, 'Due date is required.'),
 });
 
-// Form for creating a new task with client-side Zod validation
-function TaskForm({ onAddTask }) {
+// Form for creating a new task with optional 5 MB image attachment
+function TaskForm({ onAddTask, isSubmitting }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState('medium');
   const [dueDate, setDueDate] = useState('');
+  const [attachment, setAttachment] = useState(null);
   const [errors, setErrors] = useState({});
+  const fileInputRef = useRef(null);
 
-  function handleSubmit(event) {
+  function handleFileChange(event) {
+    const file = event.target.files?.[0] || null;
+    if (!file) {
+      setAttachment(null);
+      setErrors((prev) => ({ ...prev, attachment: '' }));
+      return;
+    }
+
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setAttachment(null);
+      event.target.value = '';
+      setErrors((prev) => ({
+        ...prev,
+        attachment: 'Only JPEG, PNG, WEBP, or GIF images are allowed.',
+      }));
+      return;
+    }
+
+    if (file.size > MAX_ATTACHMENT_BYTES) {
+      setAttachment(null);
+      event.target.value = '';
+      setErrors((prev) => ({
+        ...prev,
+        attachment: 'Image attachment must be 5 MB or smaller.',
+      }));
+      return;
+    }
+
+    setAttachment(file);
+    setErrors((prev) => ({ ...prev, attachment: '' }));
+  }
+
+  async function handleSubmit(event) {
     event.preventDefault();
 
-    // Validate the current form values using Zod
     const result = taskSchema.safeParse({
       title,
       description,
@@ -38,7 +74,6 @@ function TaskForm({ onAddTask }) {
       dueDate,
     });
 
-    // Collect the first error message for each invalid field
     if (!result.success) {
       const fieldErrors = {};
       for (const issue of result.error.issues) {
@@ -51,15 +86,27 @@ function TaskForm({ onAddTask }) {
       return;
     }
 
-    // Pass the clean validated data to the parent component
-    onAddTask(result.data);
+    const formData = new FormData();
+    formData.append('title', result.data.title);
+    formData.append('description', result.data.description);
+    formData.append('priority', result.data.priority);
+    formData.append('dueDate', result.data.dueDate);
+    if (attachment) {
+      formData.append('attachment', attachment);
+    }
 
-    // Reset form inputs and clear any previous errors
+    const created = await onAddTask(formData);
+    if (!created) return;
+
     setTitle('');
     setDescription('');
     setPriority('medium');
     setDueDate('');
+    setAttachment(null);
     setErrors({});
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
   }
 
   return (
@@ -133,8 +180,28 @@ function TaskForm({ onAddTask }) {
           </div>
         </div>
 
-        <button type="submit" className="submit-button">
-          Add Task
+        <div className="form-group">
+          <label htmlFor="task-attachment">
+            Image Attachment (optional, max 5 MB)
+          </label>
+          <input
+            id="task-attachment"
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            onChange={handleFileChange}
+          />
+          {errors.attachment && (
+            <p className="error-text">{errors.attachment}</p>
+          )}
+        </div>
+
+        <button
+          type="submit"
+          className="submit-button"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? 'Saving...' : 'Add Task'}
         </button>
       </form>
     </section>

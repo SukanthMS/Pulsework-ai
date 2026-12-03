@@ -1,6 +1,6 @@
 const User = require('../models/User');
 
-// POST /api/users - Create a new user
+// POST /api/users - Create a new user (Admin only)
 async function createUser(req, res, next) {
   try {
     const user = await User.create(req.body);
@@ -10,7 +10,7 @@ async function createUser(req, res, next) {
   }
 }
 
-// GET /api/users - Fetch all users (password excluded)
+// GET /api/users - Fetch all users (Admin only, password excluded)
 async function getAllUsers(_req, res, next) {
   try {
     const users = await User.find().select('-password').sort({ createdAt: -1 });
@@ -20,7 +20,7 @@ async function getAllUsers(_req, res, next) {
   }
 }
 
-// GET /api/users/:id - Fetch a single user by ID (password excluded)
+// GET /api/users/:id - Fetch a single user by ID (Admin only, password excluded)
 async function getUserById(req, res, next) {
   try {
     const user = await User.findById(req.params.id).select('-password');
@@ -33,24 +33,25 @@ async function getUserById(req, res, next) {
   }
 }
 
-// PUT /api/users/:id - Update allowed fields of a user
+// PUT /api/users/:id - Update a user's details or role (Admin only)
 async function updateUser(req, res, next) {
   try {
-    const user = await User.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    }).select('-password');
-
+    const user = await User.findById(req.params.id);
     if (!user) {
       return res.status(404).json({ message: 'User not found.' });
     }
+
+    // Use save() so password updates trigger the bcrypt pre-save hook
+    Object.assign(user, req.body);
+    await user.save();
+
     return res.status(200).json(user);
   } catch (err) {
     return next(err);
   }
 }
 
-// DELETE /api/users/:id - Delete a user by ID
+// DELETE /api/users/:id - Delete a user by ID (Admin only)
 async function deleteUser(req, res, next) {
   try {
     const user = await User.findByIdAndDelete(req.params.id).select('-password');
