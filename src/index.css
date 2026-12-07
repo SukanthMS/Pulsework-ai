@@ -608,3 +608,150 @@ body {
   white-space: pre-line;
 }
 
+/* Live Socket.io activity feed & notification chat */
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sidebar-badge,
+.notification-badge-link {
+  background-color: #2563eb;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  text-decoration: none;
+}
+
+.status-pill-live {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.status-pill-offline {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+.online-users-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.online-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.activity-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.activity-panel {
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 380px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+
+.feed-item {
+  background-color: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.feed-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.feed-actor {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.feed-role {
+  font-weight: 500;
+  color: #6b7280;
+  text-transform: capitalize;
+}
+
+.feed-time {
+  font-size: 0.78rem;
+  color: #6b7280;
+}
+
+.feed-message {
+  font-size: 0.9rem;
+  color: #374151;
+}
+
+.chat-form {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.chat-form input {
+  flex: 1;
+  padding: 9px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.92rem;
+}
+
+.live-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-size: 0.9rem;
+}
+
+.live-toast-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.live-toast-actions a {
+  color: #1d4ed8;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (max-width: 768px) {
+  .activity-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

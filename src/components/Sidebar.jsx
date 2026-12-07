@@ -1,12 +1,16 @@
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useSocket } from '../context/SocketContext';
 
 // Sidebar with page navigation links; shows Users link for admins only
 function Sidebar({ isOpen, onClose }) {
   const { user } = useAuth();
+  const socketState = useSocket();
+  const unreadCount = socketState?.unreadCount || 0;
 
   const navItems = [
     { to: '/', label: 'Tasks' },
+    { to: '/activity', label: 'Live Feed & Chat', badge: unreadCount },
     { to: '/analytics', label: 'Analytics' },
     { to: '/settings', label: 'Settings' },
     ...(user?.role === 'admin' ? [{ to: '/users', label: 'Manage Users' }] : []),
@@ -41,7 +45,10 @@ function Sidebar({ isOpen, onClose }) {
               }
               onClick={onClose}
             >
-              {item.label}
+              <span>{item.label}</span>
+              {item.badge > 0 && (
+                <span className="sidebar-badge">{item.badge}</span>
+              )}
             </NavLink>
           ))}
         </nav>

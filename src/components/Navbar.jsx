@@ -1,8 +1,12 @@
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useSocket } from '../context/SocketContext';
 
-// Top navigation bar with brand title, user role badge, and logout action
+// Top navigation bar with live notification badge, user role badge, and logout
 function Navbar({ onToggleSidebar }) {
   const { user, logout } = useAuth();
+  const socketState = useSocket();
+  const unreadCount = socketState?.unreadCount || 0;
 
   return (
     <header className="navbar">
@@ -22,6 +26,11 @@ function Navbar({ onToggleSidebar }) {
       <div className="navbar-right">
         {user && (
           <>
+            {unreadCount > 0 && (
+              <Link to="/activity" className="notification-badge-link">
+                {unreadCount} new
+              </Link>
+            )}
             <span className="navbar-user-name">{user.name}</span>
             <span className={`task-count-pill role-pill-${user.role}`}>
               {user.role}

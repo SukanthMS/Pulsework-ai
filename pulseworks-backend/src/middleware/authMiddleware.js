@@ -41,26 +41,45 @@ function clearAuthCookie(res) {
   res.clearCookie(AUTH_COOKIE_NAME, options);
 }
 
+// Verify JWT string and load the corresponding user without password
+async function verifyAuthToken(token) {
+  if (!token) {
+    const error = new Error('Not authenticated. Please log in.');
+    error.statusCode = 401;
+    throw error;
+  }
+
+  let decoded;
+  try {
+    decoded = jwt.verify(token, getJwtSecret());
+  } catch (err) {
+    if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {
+      const authError = new Error('Invalid or expired session. Please log in again.');
+      authError.statusCode = 401;
+      throw authError;
+    }
+    throw err;
+  }
+
+  const user = await User.findById(decoded.id).select('-password');
+  if (!user) {
+    const error = new Error('User no longer exists.');
+    error.statusCode = 401;
+    throw error;
+  }
+
+  return user;
+}
+
 // Verify HttpOnly JWT cookie and attach the current user to req.user
 async function protect(req, res, next) {
   try {
     const token = req.cookies?.[AUTH_COOKIE_NAME];
-    if (!token) {
-      return res.status(401).json({ message: 'Not authenticated. Please log in.' });
-    }
-
-    const decoded = jwt.verify(token, getJwtSecret());
-    const user = await User.findById(decoded.id).select('-password');
-
-    if (!user) {
-      return res.status(401).json({ message: 'User no longer exists.' });
-    }
-
-    req.user = user;
+    req.user = await verifyAuthToken(token);
     return next();
   } catch (err) {
-    if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {
-      return res.status(401).json({ message: 'Invalid or expired session. Please log in again.' });
+    if (err.statusCode === 401) {
+      return res.status(401).json({ message: err.message });
     }
     return next(err);
   }
@@ -83,6 +102,7 @@ module.exports = {
   signAuthToken,
   setAuthCookie,
   clearAuthCookie,
+  verifyAuthToken,
   protect,
   requireRole,
 };

@@ -1,4 +1,5 @@
 require('dotenv').config();
+const http = require('http');
 const express = require('express');
 const mongoose = require('mongoose');
 const helmet = require('helmet');
@@ -10,9 +11,12 @@ const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const taskRoutes = require('./routes/taskRoutes');
 const aiRoutes = require('./routes/aiRoutes');
+const activityRoutes = require('./routes/activityRoutes');
+const { initSocket } = require('./socket');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
+const server = http.createServer(app);
 
 // Set security-related HTTP headers
 app.use(helmet());
@@ -43,7 +47,14 @@ app.use(mongoSanitize());
 app.get('/', (_req, res) => {
   res.status(200).json({
     message: 'PulseWorks AI Backend API is running.',
-    endpoints: ['/api/health', '/api/auth', '/api/users', '/api/tasks', '/api/ai'],
+    endpoints: [
+      '/api/health',
+      '/api/auth',
+      '/api/users',
+      '/api/tasks',
+      '/api/ai',
+      '/api/activity',
+    ],
   });
 });
 
@@ -57,12 +68,16 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/activity', activityRoutes);
 
 // Catch unknown routes and handle all errors cleanly
 app.use(notFound);
 app.use(errorHandler);
 
-// Connect to MongoDB and start the Express server
+// Initialize Socket.io with cookie auth
+initSocket(server, allowedOrigin);
+
+// Connect to MongoDB and start the HTTP + Socket.io server
 async function startServer() {
   const port = process.env.PORT || 5000;
   const mongoUri = process.env.MONGO_URI;
@@ -76,7 +91,7 @@ async function startServer() {
     await mongoose.connect(mongoUri);
     console.log('Connected to MongoDB');
 
-    app.listen(port, () => {
+    server.listen(port, () => {
       console.log(`Server running on http://localhost:${port}`);
     });
   } catch (err) {

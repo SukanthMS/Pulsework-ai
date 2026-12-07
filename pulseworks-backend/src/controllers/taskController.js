@@ -1,5 +1,6 @@
 const Task = require('../models/Task');
 const { uploadImageToCloudinary } = require('../config/cloudinary');
+const { emitWorkspaceActivity } = require('../socket');
 
 // Admins can access all tasks; members can only access tasks they created
 function canAccessTask(task, user) {
@@ -25,6 +26,11 @@ async function createTask(req, res, next) {
     });
 
     await task.populate('createdBy', 'name email role');
+    await emitWorkspaceActivity({
+      action: 'task:created',
+      message: `Created task "${task.title}" (${task.priority} priority)`,
+      actor: req.user,
+    });
     return res.status(201).json(task);
   } catch (err) {
     return next(err);
@@ -81,6 +87,11 @@ async function updateTask(req, res, next) {
     Object.assign(task, req.body);
     await task.save();
     await task.populate('createdBy', 'name email role');
+    await emitWorkspaceActivity({
+      action: 'task:updated',
+      message: `Updated task "${task.title}"`,
+      actor: req.user,
+    });
 
     return res.status(200).json(task);
   } catch (err) {
@@ -99,7 +110,13 @@ async function deleteTask(req, res, next) {
       return res.status(403).json({ message: 'Forbidden: you cannot delete this task.' });
     }
 
+    const taskTitle = task.title;
     await task.deleteOne();
+    await emitWorkspaceActivity({
+      action: 'task:deleted',
+      message: `Deleted task "${taskTitle}"`,
+      actor: req.user,
+    });
     return res.status(200).json({ message: 'Task deleted successfully.' });
   } catch (err) {
     return next(err);

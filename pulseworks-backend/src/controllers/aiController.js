@@ -1,6 +1,7 @@
 const Task = require('../models/Task');
 const { canAccessTask } = require('./taskController');
 const { generateTaskSummary, generateTasksDigest } = require('../config/ai');
+const { emitWorkspaceActivity } = require('../socket');
 
 // POST /api/ai/summarize-task/:id - Summarize one task via backend AI proxy and save it
 async function summarizeTaskById(req, res, next) {
@@ -19,6 +20,11 @@ async function summarizeTaskById(req, res, next) {
     task.aiSummary = summary.slice(0, 1000);
     await task.save();
     await task.populate('createdBy', 'name email role');
+    await emitWorkspaceActivity({
+      action: 'ai:summarized',
+      message: `Generated AI summary for "${task.title}"`,
+      actor: req.user,
+    });
 
     return res.status(200).json({
       summary: task.aiSummary,
@@ -44,6 +50,11 @@ async function summarizeTasks(req, res, next) {
     }
 
     const summary = await generateTasksDigest(tasks);
+    await emitWorkspaceActivity({
+      action: 'ai:summarized',
+      message: `Generated AI workspace digest across ${tasks.length} task(s)`,
+      actor: req.user,
+    });
     return res.status(200).json({
       summary,
       taskCount: tasks.length,
