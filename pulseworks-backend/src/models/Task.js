@@ -40,6 +40,12 @@ const taskSchema = new mongoose.Schema(
         message: 'Attachment URL must be an HTTPS URL.',
       },
     },
+    aiSummary: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: [1000, 'AI summary must be 1000 characters or fewer.'],
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

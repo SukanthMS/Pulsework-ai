@@ -40,6 +40,15 @@ const createTaskSchema = z.object({
 
 const updateTaskSchema = createTaskSchema.partial();
 
+const objectIdRegex = /^[0-9a-fA-F]{24}$/;
+
+const summarizeTasksSchema = z.object({
+  taskIds: z
+    .array(z.string().regex(objectIdRegex, 'Invalid task ID format.'))
+    .max(50, 'Cannot summarize more than 50 tasks at once.')
+    .optional(),
+});
+
 // Validate req.body against a Zod schema and replace req.body with clean data
 function validateBody(schema, { requireFieldUnlessFile = false } = {}) {
   return (req, res, next) => {
@@ -86,6 +95,7 @@ module.exports = {
   updateUserSchema,
   createTaskSchema,
   updateTaskSchema,
+  summarizeTasksSchema,
   validateBody,
   validateObjectId,
 };

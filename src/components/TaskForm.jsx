@@ -29,6 +29,7 @@ function TaskForm({ onAddTask, isSubmitting }) {
   const [priority, setPriority] = useState('medium');
   const [dueDate, setDueDate] = useState('');
   const [attachment, setAttachment] = useState(null);
+  const [autoSummarize, setAutoSummarize] = useState(false);
   const [errors, setErrors] = useState({});
   const fileInputRef = useRef(null);
 
@@ -95,7 +96,7 @@ function TaskForm({ onAddTask, isSubmitting }) {
       formData.append('attachment', attachment);
     }
 
-    const created = await onAddTask(formData);
+    const created = await onAddTask(formData, autoSummarize);
     if (!created) return;
 
     setTitle('');
@@ -103,6 +104,7 @@ function TaskForm({ onAddTask, isSubmitting }) {
     setPriority('medium');
     setDueDate('');
     setAttachment(null);
+    setAutoSummarize(false);
     setErrors({});
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -195,6 +197,15 @@ function TaskForm({ onAddTask, isSubmitting }) {
             <p className="error-text">{errors.attachment}</p>
           )}
         </div>
+
+        <label className="checkbox-label">
+          <input
+            type="checkbox"
+            checked={autoSummarize}
+            onChange={(e) => setAutoSummarize(e.target.checked)}
+          />
+          <span>Auto-summarize with AI after saving</span>
+        </label>
 
         <button
           type="submit"

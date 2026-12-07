@@ -107,6 +107,7 @@ async function deleteTask(req, res, next) {
 }
 
 module.exports = {
+  canAccessTask,
   createTask,
   getAllTasks,
   getTaskById,

@@ -1,5 +1,5 @@
-// Displays a single task item with optional Cloudinary attachment and delete action
-function TaskCard({ task, onDelete }) {
+// Displays a single task item with optional Cloudinary attachment, AI summary, and actions
+function TaskCard({ task, onDelete, onSummarize, isSummarizing }) {
   const formattedDate = task.dueDate
     ? new Date(task.dueDate).toLocaleDateString()
     : 'N/A';
@@ -14,6 +14,13 @@ function TaskCard({ task, onDelete }) {
       </div>
 
       <p className="task-description">{task.description}</p>
+
+      {task.aiSummary && (
+        <div className="ai-summary-box">
+          <p className="ai-summary-label">AI Summary</p>
+          <p className="ai-summary-text">{task.aiSummary}</p>
+        </div>
+      )}
 
       {task.attachmentUrl && (
         <a
@@ -38,15 +45,32 @@ function TaskCard({ task, onDelete }) {
           )}
         </div>
 
-        {onDelete && (
-          <button
-            type="button"
-            className="danger-button"
-            onClick={() => onDelete(task._id)}
-          >
-            Delete
-          </button>
-        )}
+        <div className="task-card-actions">
+          {onSummarize && (
+            <button
+              type="button"
+              className="ai-button"
+              onClick={() => onSummarize(task._id)}
+              disabled={isSummarizing}
+            >
+              {isSummarizing
+                ? 'Summarizing...'
+                : task.aiSummary
+                  ? 'Re-summarize'
+                  : 'AI Summarize'}
+            </button>
+          )}
+
+          {onDelete && (
+            <button
+              type="button"
+              className="danger-button"
+              onClick={() => onDelete(task._id)}
+            >
+              Delete
+            </button>
+          )}
+        </div>
       </div>
     </article>
   );

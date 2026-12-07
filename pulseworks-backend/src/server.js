@@ -9,6 +9,7 @@ const mongoSanitize = require('express-mongo-sanitize');
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const taskRoutes = require('./routes/taskRoutes');
+const aiRoutes = require('./routes/aiRoutes');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
@@ -42,7 +43,7 @@ app.use(mongoSanitize());
 app.get('/', (_req, res) => {
   res.status(200).json({
     message: 'PulseWorks AI Backend API is running.',
-    endpoints: ['/api/health', '/api/auth', '/api/users', '/api/tasks'],
+    endpoints: ['/api/health', '/api/auth', '/api/users', '/api/tasks', '/api/ai'],
   });
 });
 
@@ -55,6 +56,7 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/tasks', taskRoutes);
+app.use('/api/ai', aiRoutes);
 
 // Catch unknown routes and handle all errors cleanly
 app.use(notFound);
