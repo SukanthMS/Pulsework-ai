@@ -17,12 +17,12 @@ const app = express();
 app.use(helmet());
 
 // Allow browser requests with HttpOnly cookies from CLIENT_URL
-const allowedOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
+const allowedOrigin = process.env.CLIENT_URL || true;
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests without Origin (Postman/Thunder Client/tests) or matching CLIENT_URL
-      if (!origin || origin === allowedOrigin) {
+      // Allow requests without Origin, matching CLIENT_URL, or same-origin deployments
+      if (!origin || allowedOrigin === true || origin === allowedOrigin) {
         return callback(null, true);
       }
       return callback(null, false);

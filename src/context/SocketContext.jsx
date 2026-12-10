@@ -4,9 +4,7 @@ import { io } from 'socket.io-client';
 import { apiRequest } from '../api/client';
 import { useAuth } from './AuthContext';
 
-const SOCKET_URL = (
-  import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
-).replace(/\/api\/?$/, '');
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || '';
 
 const SocketContext = createContext(null);
 
@@ -62,6 +60,13 @@ export function SocketProvider({ children }) {
     }
 
     loadInitialFeed();
+
+    if (!SOCKET_URL) {
+      return () => {
+        isCancelled = true;
+        setIsConnected(false);
+      };
+    }
 
     const socket = io(SOCKET_URL, {
       withCredentials: true,
