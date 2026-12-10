@@ -4,7 +4,10 @@ import { io } from 'socket.io-client';
 import { apiRequest } from '../api/client';
 import { useAuth } from './AuthContext';
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || '';
+const apiBase = import.meta.env.VITE_API_URL || '';
+const SOCKET_URL =
+  import.meta.env.VITE_SOCKET_URL ||
+  (/^https?:\/\//.test(apiBase) ? apiBase.replace(/\/api\/?$/, '') : '');
 
 const SocketContext = createContext(null);
 

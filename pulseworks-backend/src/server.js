@@ -1,14 +1,14 @@
 require('dotenv').config();
 const http = require('http');
 
-const { app, allowedOrigin } = require('./app');
+const { app, isOriginAllowed } = require('./app');
 const { connectToMongoDB, disconnectFromMongoDB } = require('./config/db');
 const { initSocket } = require('./socket');
 
 const server = http.createServer(app);
 
 // Initialize Socket.io with cookie auth
-initSocket(server, allowedOrigin);
+initSocket(server, isOriginAllowed);
 
 // Connect to MongoDB and start the HTTP + Socket.io server
 async function startServer() {

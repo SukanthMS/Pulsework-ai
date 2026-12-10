@@ -22,11 +22,13 @@ function signAuthToken(userId) {
 }
 
 function getCookieOptions() {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd =
+    process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
   return {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: isProd ? 'none' : 'lax',
     secure: isProd,
+    path: '/',
     maxAge: SEVEN_DAYS_MS,
   };
 }

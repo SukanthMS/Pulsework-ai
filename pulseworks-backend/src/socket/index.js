@@ -56,10 +56,15 @@ async function socketAuthMiddleware(socket, next) {
 }
 
 // Initialize Socket.io on the shared HTTP server with cookie auth and chat handlers
-function initSocket(httpServer, allowedOrigin) {
+function initSocket(httpServer, originOption) {
+  const corsOrigin =
+    typeof originOption === 'function'
+      ? (origin, callback) => callback(null, originOption(origin))
+      : originOption;
+
   ioInstance = new Server(httpServer, {
     cors: {
-      origin: allowedOrigin,
+      origin: corsOrigin,
       credentials: true,
     },
   });

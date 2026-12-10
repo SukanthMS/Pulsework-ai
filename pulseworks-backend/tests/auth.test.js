@@ -92,4 +92,31 @@ describe('Auth Routes (/api/auth)', () => {
     await agent.post('/api/auth/logout').expect(200);
     await agent.get('/api/auth/me').expect(401);
   });
+
+  test('sets SameSite=None, Secure, HttpOnly, Path=/ in production and allows CORS origin', async () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      const res = await request(app)
+        .post('/api/auth/register')
+        .set('Origin', 'http://localhost:5173')
+        .send({
+          name: 'Prod Cookie User',
+          email: 'prodcookie@example.com',
+          password: 'password123',
+        })
+        .expect(201);
+
+      expect(res.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+      expect(res.headers['access-control-allow-credentials']).toBe('true');
+
+      const setCookie = res.headers['set-cookie']?.join(';') || '';
+      expect(setCookie).toContain('HttpOnly');
+      expect(setCookie).toContain('Secure');
+      expect(setCookie).toContain('SameSite=None');
+      expect(setCookie).toContain('Path=/');
+    } finally {
+      process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
 });

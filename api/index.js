@@ -1,4 +1,13 @@
-require('dotenv').config({ path: require('path').join(__dirname, '..', 'pulseworks-backend', '.env') });
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+require('dotenv').config({
+  path: path.join(__dirname, '..', 'pulseworks-backend', '.env'),
+});
 
 const { app } = require('../pulseworks-backend/src/app');
 const { connectToMongoDB } = require('../pulseworks-backend/src/config/db');
@@ -14,7 +23,14 @@ async function ensureDatabaseConnection() {
   return connectionPromise;
 }
 
-module.exports = async function handler(req, res) {
-  await ensureDatabaseConnection();
-  return app(req, res);
-};
+export default async function handler(req, res) {
+  try {
+    await ensureDatabaseConnection();
+    return app(req, res);
+  } catch (error) {
+    console.error('Vercel API handler error:', error.message);
+    return res.status(500).json({
+      message: 'Database connection failed. Check MONGO_URI and Atlas network access.',
+    });
+  }
+}

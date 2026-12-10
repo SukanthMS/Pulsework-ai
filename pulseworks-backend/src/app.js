@@ -13,16 +13,51 @@ const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
 
+// Trust first reverse proxy (Render / Vercel) for accurate req.ip and HTTPS cookies
+app.set('trust proxy', 1);
+
 // Set security-related HTTP headers
 app.use(helmet());
 
-// Allow browser requests with HttpOnly cookies from CLIENT_URL
-const allowedOrigin = process.env.CLIENT_URL || true;
+function normalizeOrigin(origin) {
+  return typeof origin === 'string' ? origin.trim().replace(/\/+$/, '') : '';
+}
+
+function getAllowedOrigins() {
+  const origins = new Set(['http://localhost:5173']);
+
+  if (process.env.CLIENT_URL) {
+    for (const item of process.env.CLIENT_URL.split(',')) {
+      const normalized = normalizeOrigin(item);
+      if (normalized) origins.add(normalized);
+    }
+  }
+
+  if (process.env.VERCEL_URL) {
+    origins.add(`https://${normalizeOrigin(process.env.VERCEL_URL)}`);
+  }
+
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    origins.add(
+      `https://${normalizeOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL)}`
+    );
+  }
+
+  return origins;
+}
+
+const allowedOrigins = getAllowedOrigins();
+
+function isOriginAllowed(origin) {
+  if (!origin) return true;
+  return allowedOrigins.has(normalizeOrigin(origin));
+}
+
+// Allow browser requests with HttpOnly cookies from configured frontend origins
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests without Origin, matching CLIENT_URL, or same-origin deployments
-      if (!origin || allowedOrigin === true || origin === allowedOrigin) {
+      if (isOriginAllowed(origin)) {
         return callback(null, true);
       }
       return callback(null, false);
@@ -69,4 +104,4 @@ app.use('/api/activity', activityRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
-module.exports = { app, allowedOrigin };
+module.exports = { app, isOriginAllowed };
