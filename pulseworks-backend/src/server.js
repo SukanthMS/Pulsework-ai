@@ -1,8 +1,8 @@
 require('dotenv').config();
 const http = require('http');
-const mongoose = require('mongoose');
 
 const { app, allowedOrigin } = require('./app');
+const { connectToMongoDB, disconnectFromMongoDB } = require('./config/db');
 const { initSocket } = require('./socket');
 
 const server = http.createServer(app);
@@ -13,16 +13,9 @@ initSocket(server, allowedOrigin);
 // Connect to MongoDB and start the HTTP + Socket.io server
 async function startServer() {
   const port = process.env.PORT || 5000;
-  const mongoUri = process.env.MONGO_URI;
-
-  if (!mongoUri) {
-    console.error('Missing MONGO_URI in .env file.');
-    process.exit(1);
-  }
 
   try {
-    await mongoose.connect(mongoUri);
-    console.log('Connected to MongoDB');
+    await connectToMongoDB();
 
     server.listen(port, () => {
       console.log(`Server running on http://localhost:${port}`);
@@ -32,5 +25,13 @@ async function startServer() {
     process.exit(1);
   }
 }
+
+async function shutdown() {
+  await disconnectFromMongoDB();
+  server.close(() => process.exit(0));
+}
+
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
 
 startServer();
